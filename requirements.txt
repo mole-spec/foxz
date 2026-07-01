@@ -1,0 +1,11 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+python-multipart==0.0.9
+numpy==1.26.4
+
+# Optionnels — décommenter selon les besoins réels de déploiement :
+# anthropic==0.34.0        # pour le module de raisonnement (reasoning.py, mode "llm")
+# audiocraft                # pour la génération audio réelle via MusicGen (nécessite torch)
+# torch                     # requis par audiocraft
+# pydub==0.25.1              # pour la normalisation/export (nécessite ffmpeg installé sur le système)

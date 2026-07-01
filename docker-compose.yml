@@ -1,0 +1,12 @@
+services:
+  foxz-api:
+    build: .
+    container_name: foxz-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - MUSICGEN_MODEL=${MUSICGEN_MODEL:-facebook/musicgen-small}
+    volumes:
+      - ./storage:/app/storage
+    restart: unless-stopped

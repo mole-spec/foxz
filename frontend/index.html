@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>foxz — Studio IA de composition musicale</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root { --bg:#0f0f14; --card:#1a1a22; --accent:#8b5cf6; --text:#e6e6ea; --muted:#8a8a95; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  p.sub { color: var(--muted); margin-top:0; }
+  .card { background: var(--card); border-radius: 14px; padding: 24px; margin-bottom: 20px; }
+  label { display:block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 14px; }
+  input, textarea, select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #2c2c36; background:#111117; color:var(--text); font-size:14px; }
+  textarea { min-height: 70px; resize: vertical; }
+  button { margin-top: 20px; padding: 12px 20px; border:none; border-radius:8px; background:var(--accent); color:white; font-weight:600; cursor:pointer; font-size:14px; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .row { display:flex; gap:14px; }
+  .row > div { flex:1; }
+  pre { background:#0b0b10; padding:14px; border-radius:8px; overflow:auto; font-size:12px; }
+  .error { color:#f87171; margin-top:10px; }
+  audio { width:100%; margin-top:14px; }
+  .badge { display:inline-block; background:#2c2c36; color:var(--muted); font-size:11px; padding:2px 8px; border-radius:6px; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>foxz</h1>
+  <p class="sub">Décrivez le morceau que vous voulez, foxz propose un plan musical, puis génère l'audio.</p>
+
+  <div class="card">
+    <label>Décrivez le morceau</label>
+    <textarea id="prompt" placeholder="Ex: un morceau cinématique et mélancolique pour une scène de nuit en ville"></textarea>
+
+    <div class="row">
+      <div>
+        <label>Style principal</label>
+        <input id="styleA" value="cinematic pop" />
+      </div>
+      <div>
+        <label>Style secondaire (optionnel)</label>
+        <input id="styleB" placeholder="ex: trap atmosphérique" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Durée (secondes, 15–90)</label>
+        <input id="duration" type="number" value="60" min="15" max="90" />
+      </div>
+      <div>
+        <label>Énergie (0–1)</label>
+        <input id="energy" type="number" value="0.6" min="0" max="1" step="0.1" />
+      </div>
+    </div>
+
+    <button id="previewBtn" onclick="previewPlan()">Aperçu du plan</button>
+    <button id="generateBtn" onclick="generateTrack()" disabled>Générer l'audio</button>
+    <div id="error" class="error"></div>
+  </div>
+
+  <div class="card" id="planCard" style="display:none;">
+    <div class="badge">Plan musical</div>
+    <pre id="planOutput"></pre>
+  </div>
+
+  <div class="card" id="audioCard" style="display:none;">
+    <div class="badge">Résultat</div>
+    <audio id="player" controls></audio>
+  </div>
+</div>
+
+<script>
+const API_BASE = ""; // même origine ; à changer si le frontend est servi séparément
+
+function payload() {
+  return {
+    prompt: document.getElementById("prompt").value,
+    duration_seconds: parseInt(document.getElementById("duration").value, 10),
+    style_a: document.getElementById("styleA").value,
+    style_b: document.getElementById("styleB").value || null,
+    energy: parseFloat(document.getElementById("energy").value),
+  };
+}
+
+function showError(msg) {
+  document.getElementById("error").innerText = msg;
+}
+
+async function previewPlan() {
+  showError("");
+  document.getElementById("previewBtn").disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/generate/plan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload()),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showError(data.detail?.reason || "Erreur lors de la génération du plan.");
+      if (data.detail?.suggestion) showError(data.detail.reason + " — " + data.detail.suggestion);
+      return;
+    }
+    document.getElementById("planCard").style.display = "block";
+    document.getElementById("planOutput").innerText = JSON.stringify(data, null, 2);
+    document.getElementById("generateBtn").disabled = false;
+  } catch (e) {
+    showError("Impossible de contacter l'API : " + e.message);
+  } finally {
+    document.getElementById("previewBtn").disabled = false;
+  }
+}
+
+async function generateTrack() {
+  showError("");
+  document.getElementById("generateBtn").disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload()),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showError(data.detail?.reason || "Erreur lors de la génération audio.");
+      return;
+    }
+    document.getElementById("audioCard").style.display = "block";
+    document.getElementById("player").src = data.audio_url;
+  } catch (e) {
+    showError("Impossible de contacter l'API : " + e.message);
+  } finally {
+    document.getElementById("generateBtn").disabled = false;
+  }
+}
+</script>
+</body>
+</html>
